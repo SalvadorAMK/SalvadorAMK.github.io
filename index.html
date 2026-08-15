@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>guest@salvadoramk:~$</title>
+<meta name="description" content="Abdelrhman Mohamed — Cybersecurity Engineer. Exploit Development, Binary Exploitation, Reverse Engineering, Bug Hunting.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #000000;
+    --panel: #060606;
+    --border: #2b2b2b;
+    --border-dim: #1a1a1a;
+    --fg: #c7c7c7;
+    --fg-bright: #f2f2f2;
+    --fg-dim: #8a8a8a;
+    --fg-faint: #4a4a4a;
+    --fg-ghost: #333333;
+    --mono: 'VT323', ui-monospace, monospace;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html,body{ height:100%; width:100%; }
+  body{
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--mono);
+    font-size: 20px;
+    line-height: 1.5;
+    overflow: hidden;
+    -webkit-font-smoothing: none;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+
+  ::selection{ background: var(--fg-faint); color: #000; }
+  a{ color: var(--fg-bright); text-decoration: none; border-bottom: 1px dotted var(--fg-faint); }
+  a:hover{ border-bottom-color: var(--fg-bright); }
+  a:focus-visible, .row:focus-visible, button:focus-visible, .tab:focus-visible{
+    outline: 1px solid var(--fg-bright);
+    outline-offset: 2px;
+  }
+
+  .screen{
+    width: 100vw; height: 100dvh;
+    background: var(--panel);
+    display:flex; flex-direction:column;
+    position: relative;
+  }
+  .screen::before{
+    /* faint scanlines */
+    content:"";
+    position:absolute; inset:0; pointer-events:none; z-index: 6;
+    background-image: repeating-linear-gradient(to bottom, rgba(255,255,255,0.014) 0px, rgba(255,255,255,0.014) 1px, transparent 1px, transparent 3px);
+  }
+
+  /* ---------- tab bar ---------- */
+  .tabbar{
+    display:flex; align-items:stretch; flex-shrink:0;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    background: var(--bg);
+  }
+  .tabbar::-webkit-scrollbar{ height:4px; }
+  .tab{
+    display:flex; align-items:center; gap:10px;
+    padding: 10px 16px;
+    font-size: 18px;
+    color: var(--fg-dim);
+    border-right: 1px solid var(--border-dim);
+    cursor:pointer; white-space:nowrap;
+    flex-shrink:0;
+  }
+  .tab.active{ color: var(--fg-bright); background: #0c0c0c; box-shadow: inset 0 -2px 0 var(--fg-bright); }
+  .tab .x{ color: var(--fg-faint); font-size:16px; padding: 0 2px; }
+  .tab .x:hover{ color: var(--fg-bright); }
+  .tab .home-mark{ color: var(--fg-faint); }
+  .tab.active .home-mark{ color: var(--fg-dim); }
+
+  /* ---------- main content ---------- */
+  .main{ flex:1; overflow-y:auto; padding: 20px 24px 12px; min-height:0; }
+  .main::-webkit-scrollbar{ width:10px; }
+  .main::-webkit-scrollbar-thumb{ background: var(--border); }
+
+  .static-line{ font-size: 19px; color: var(--fg-dim); margin-bottom: 14px; }
+  .static-line .prompt{ color: var(--fg-bright); }
+  .static-line .path{ color: var(--fg); }
+
+  .breadcrumb{ font-size: 18px; color: var(--fg-dim); margin-bottom: 14px; }
+  .breadcrumb .path{ color: var(--fg-bright); }
+
+  .listing{ border: 1px solid var(--border); }
+  .row{
+    display:flex; align-items:center; gap:14px;
+    padding: 12px 16px;
+    font-size: 20px;
+    color: var(--fg-dim);
+    cursor: pointer;
+    border-bottom: 1px solid var(--border-dim);
+  }
+  .row:last-child{ border-bottom:none; }
+  .row .caret{ width:16px; color: var(--fg-bright); opacity:0; flex-shrink:0; }
+  .row.sel{ background: rgba(255,255,255,0.05); color: var(--fg-bright); }
+  .row.sel .caret{ opacity:1; }
+  .row .type{ width: 92px; flex-shrink:0; color: var(--fg-faint); letter-spacing:1px; }
+  .row.sel .type{ color: var(--fg-dim); }
+  .row .name{ flex:1; }
+  .row.dir .name::after{ content:"/"; color: var(--fg-faint); }
+  .row .seen{ font-size:14px; color: var(--fg-faint); }
+  .row .badge-tag{ font-size:14px; padding:1px 8px; border:1px solid var(--border); color: var(--fg-faint); }
+
+  .preview{ font-size: 17px; color: var(--fg-faint); padding: 12px 2px 4px; min-height: 20px; }
+
+  .file-view p{ font-size: 20px; color: var(--fg); margin-bottom: 14px; max-width: 68ch; }
+  .file-view strong{ color: var(--fg-bright); font-weight:400; }
+
+  .stat-table{ border: 1px solid var(--border); margin-top: 8px; max-width: 68ch; }
+  .stat-row{ display:flex; border-bottom: 1px solid var(--border-dim); font-size:18px; }
+  .stat-row:last-child{ border-bottom:none; }
+  .stat-row .k{ width: 130px; flex-shrink:0; padding:9px 12px; color: var(--fg-faint); border-right: 1px solid var(--border-dim); }
+  .stat-row .v{ padding:9px 12px; color: var(--fg); }
+  .stat-row .v small{ display:block; color: var(--fg-faint); margin-top:2px; }
+
+  .badge-row{ display:flex; flex-wrap:wrap; gap:10px; margin-top: 4px; }
+  .badge{ font-size:17px; color: var(--fg-dim); border:1px solid var(--border); padding:6px 12px; }
+
+  .link-line{ font-size: 19px; padding: 6px 0; }
+  .link-line .l-sub{ color: var(--fg-faint); font-size:15px; }
+
+  /* ---------- control bar ---------- */
+  .controls{
+    flex-shrink:0; display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+    padding: 10px 20px; border-top: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .ctl-btn{
+    font-family: var(--mono); font-size: 17px; color: var(--fg-dim);
+    background: transparent; border: 1px solid var(--border); padding: 6px 12px;
+    cursor: pointer;
+  }
+  .ctl-btn:hover{ border-color: var(--fg-dim); color: var(--fg-bright); }
+  .ctl-hint{ font-size: 15px; color: var(--fg-ghost); margin-left:auto; }
+
+  .cursor{
+    display:inline-block; width:9px; height:16px; background: var(--fg-bright);
+    vertical-align: -3px; animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink{ 0%,49%{opacity:1;} 50%,100%{opacity:0;} }
+
+  /* ---------- ambient hints + ghost signature ---------- */
+  .ambient{ position:absolute; inset:0; pointer-events:none; z-index:3; overflow:hidden; }
+  .hint-ghost, .sig-ghost{
+    position:absolute;
+    font-family: var(--mono);
+    color: var(--fg-bright);
+    opacity:0;
+    transition: opacity 2.4s ease;
+    letter-spacing: .02em;
+    user-select:none;
+    font-size: 17px;
+  }
+  .hint-ghost.show{ opacity: 0.09; }
+  .sig-ghost{ font-style:italic; }
+  .sig-ghost.show{ opacity: 0.07; }
+
+  footer{
+    flex-shrink:0; border-top: 1px solid var(--border);
+    padding: 10px 20px; font-size: 15px; color: var(--fg-faint);
+    background: var(--bg);
+  }
+
+  @media (max-width: 560px){
+    body{ font-size:18px; }
+    .stat-row .k{ width: 100px; }
+    .main{ padding: 14px 14px 8px; }
+    .row .type{ width: 78px; font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="screen">
+  <div class="tabbar" id="tabbar"></div>
+  <div class="main" id="main"></div>
+  <div class="controls">
+    <button class="ctl-btn" data-act="up" type="button" aria-label="Move up">▲</button>
+    <button class="ctl-btn" data-act="down" type="button" aria-label="Move down">▼</button>
+    <button class="ctl-btn" data-act="enter" type="button" aria-label="Open">⏎ open</button>
+    <button class="ctl-btn" data-act="back" type="button" aria-label="Back">⌫ back</button>
+    <button class="ctl-btn" data-act="clear" type="button" aria-label="Clear">clear</button>
+    <span class="ctl-hint">arrow keys work too</span>
+  </div>
+  <footer>Abdelrhman Mohamed — © <span id="year"></span></footer>
+  <div class="ambient" id="ambient"></div>
+</div>
+
+<script>
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ===================== content data ===================== */
+
+const aboutHTML = `
+<p>I work independently as a <strong>bug hunter</strong> on platforms including HackerOne and HackenProof, alongside ongoing practice in <strong>reverse engineering, binary exploitation, and crackmes</strong>.</p>
+<p>During my service with the Egyptian Armed Forces, I worked as a <strong>System and Security Administrator</strong> responsible for the Central Region, and hold an official experience certificate from that period.</p>
+<p>I compete in CTFs mainly across reverse engineering, binary exploitation, and web security.</p>
+<div class="stat-table">
+  <div class="stat-row"><div class="k">rank</div><div class="v">Top 5 / 400+ teams <small>KnightCTF 2026</small></div></div>
+  <div class="stat-row"><div class="k">rank</div><div class="v">Top 5 / 400+ teams <small>0xL4ugh CTF 2026</small></div></div>
+  <div class="stat-row"><div class="k">service</div><div class="v">System &amp; Security Administrator <small>Egyptian Armed Forces — Central Region</small></div></div>
+  <div class="stat-row"><div class="k">platforms</div><div class="v">HackerOne, HackenProof <small>independent bug hunting</small></div></div>
+</div>`;
+
+const skillsList = [
+  "Penetration Testing","Red Teaming","Reverse Engineering","Binary Exploitation",
+  "Exploit Development","Bug Hunting","Linux Administration","pwntools / Python",
+  "C++","Assembly"
+];
+const skillsHTML = `<div class="badge-row">${skillsList.map(s=>`<span class="badge">${s}</span>`).join('')}</div>`;
+
+const contactHTML = `
+<div class="link-line"><a href="https://github.com/SalvadorAMK" target="_blank" rel="noopener">github.com/SalvadorAMK</a><div class="l-sub">source code &amp; CTF archive</div></div>
+<div class="link-line"><a href="https://www.linkedin.com/in/abdelrhman-mohamed-sec" target="_blank" rel="noopener">linkedin.com/in/abdelrhman-mohamed-sec</a><div class="l-sub">professional profile</div></div>
+<div class="link-line"><a href="https://medium.com/@abdelrhmanmohamed.sec" target="_blank" rel="noopener">medium.com/@abdelrhmanmohamed.sec</a><div class="l-sub">writeups &amp; guides</div></div>
+<div class="link-line"><a href="https://github.com/SalvadorAMK/CTFandWriteups" target="_blank" rel="noopener">github.com/SalvadorAMK/CTFandWriteups</a><div class="l-sub">full challenge archive</div></div>`;
+
+const fs = {
+  type:'dir', name:'~',
+  children:{
+    'about.txt': { type:'file', desc:'background, service record, ctf rankings', render:()=>aboutHTML },
+    'skills.txt': { type:'file', desc:'tools & disciplines', render:()=>skillsHTML },
+    'writeups': { type:'dir', desc:'4 items — ctf writeups & guides', children:{
+      'sql_injection_admin_panel.md': { type:'link', tag:'web', desc:'backslash-escape bypass into an authenticated admin panel',
+        url:'https://github.com/SalvadorAMK/CTFandWriteups/tree/main/2025/KnightCTF%202026/Admin%20Panel%20-%20SQL%20Injection%20via%20Backslash%20Escape' },
+      'knight_squad_academy_jail_2.md': { type:'link', tag:'pwn', desc:'sandbox/jail escape, includes a python solver',
+        url:'https://github.com/SalvadorAMK/CTFandWriteups/tree/main/2025/KnightCTF%202026/Knight-Squad-Academy-Jail-2' },
+      'pentest_methodology_guide.md': { type:'link', tag:'guide', desc:'multi-part: exploit dev, hardening, detection (auditd, sigma)',
+        url:'https://github.com/SalvadorAMK/CTFandWriteups/tree/main/2025/The%20Complete%20Pentest%20Methodology%3A%20A%20Step%20by%20Step%20Practical%20Guide' },
+      'full_archive.lnk': { type:'link', tag:'repo', desc:'browse every challenge, script and lab artefact',
+        url:'https://github.com/SalvadorAMK/CTFandWriteups' },
+    }},
+    'blog': { type:'dir', desc:'latest posts — pulled live from medium', children:null, loader:'medium' },
+    'contact.txt': { type:'file', desc:'socials & repos', render:()=>contactHTML },
+  }
+};
+
+/* ===================== tab / navigation state ===================== */
+
+let pathStack = [];        // directory drill-down inside the '~' explorer
+let currentNode = fs;
+let sel = 0;
+
+let openTabs = ['~'];      // list of tab keys; '~' always first, cannot close
+let activeTab = '~';
+const fileRegistry = {};   // key -> node, for opened file tabs
+
+const tabbarEl = document.getElementById('tabbar');
+const mainEl = document.getElementById('main');
+const ambient = document.getElementById('ambient');
+
+function entriesOf(node){ return Object.entries(node.children || {}); }
+
+/* ---------- tab bar ---------- */
+function renderTabbar(){
+  tabbarEl.innerHTML = '';
+  openTabs.forEach(key=>{
+    const tab = document.createElement('div');
+    tab.className = 'tab' + (key===activeTab ? ' active' : '');
+    if(key === '~'){
+      tab.innerHTML = `<span class="home-mark">~</span>`;
+    } else {
+      tab.innerHTML = `<span>${key}</span><span class="x" data-key="${key}">×</span>`;
+    }
+    tab.addEventListener('click', (e)=>{
+      if(e.target.classList.contains('x')){
+        closeTab(key);
+      } else {
+        activeTab = key;
+        renderAll();
+      }
+    });
+    tabbarEl.appendChild(tab);
+  });
+}
+
+function openFileTab(key, node){
+  fileRegistry[key] = node;
+  if(!openTabs.includes(key)) openTabs.push(key);
+  activeTab = key;
+  node.seen = true;
+  renderAll();
+}
+
+function closeTab(key){
+  openTabs = openTabs.filter(k=>k!==key);
+  if(activeTab === key){
+    activeTab = openTabs[openTabs.length-1] || '~';
+  }
+  renderAll();
+}
+
+function clearAll(){
+  openTabs = ['~'];
+  activeTab = '~';
+  pathStack = [];
+  currentNode = fs;
+  sel = 0;
+  renderAll();
+}
+
+/* ---------- main pane ---------- */
+function currentPathString(){ return '~/' + pathStack.map(p=>p.key).join('/'); }
+
+function permString(type){
+  if(type === 'dir') return 'drwxr-xr-x';
+  if(type === 'link') return 'lrwxrwxrwx';
+  return '-rw-r--r--';
+}
+
+function renderExplorer(){
+  const entries = entriesOf(currentNode);
+  const staticLine = pathStack.length
+    ? `<div class="breadcrumb">guest@salvadoramk:<span class="path">${currentPathString()}</span>$ ls -la<span class="cursor"></span></div>`
+    : `<div class="static-line"><span class="prompt">guest@salvadoramk</span>:<span class="path">~</span>$ ls -la<span class="cursor"></span></div>`;
+
+  let rows = '';
+  entries.forEach(([name, node], i)=>{
+    rows += `<div class="row${node.type==='dir'?' dir':''}${i===sel?' sel':''}" data-idx="${i}">
+      <span class="caret">▸</span><span class="type">${permString(node.type)}</span><span class="name">${name}</span>
+      ${node.seen?'<span class="seen">seen</span>':''}${node.tag?`<span class="badge-tag">${node.tag}</span>`:''}
+    </div>`;
+  });
+
+  const desc = entries.length ? (entries[sel][1].desc || '') : '';
+
+  mainEl.innerHTML = `${staticLine}<div class="listing">${rows}</div><div class="preview">${desc}</div>`;
+
+  mainEl.querySelectorAll('.row').forEach(row=>{
+    row.addEventListener('click', ()=>{
+      sel = parseInt(row.dataset.idx, 10);
+      renderExplorer();
+      openSelected();
+    });
+  });
+}
+
+function renderFileView(key){
+  const node = fileRegistry[key];
+  const cmdLine = `<div class="static-line"><span class="prompt">guest@salvadoramk</span>:<span class="path">~</span>$ cat ${key}<span class="cursor"></span></div>`;
+  mainEl.innerHTML = `${cmdLine}<div class="file-view">${node.render()}</div>`;
+}
+
+function renderAll(){
+  renderTabbar();
+  if(activeTab === '~') renderExplorer();
+  else renderFileView(activeTab);
+}
+
+/* ---------- navigation logic ---------- */
+function moveSel(delta){
+  if(activeTab !== '~'){
+    mainEl.scrollTop += delta * 80;
+    return;
+  }
+  const entries = entriesOf(currentNode);
+  if(!entries.length) return;
+  sel = (sel + delta + entries.length) % entries.length;
+  renderExplorer();
+}
+
+async function openSelected(){
+  const entries = entriesOf(currentNode);
+  if(!entries.length) return;
+  const [name, node] = entries[sel];
+
+  if(node.type === 'file'){
+    openFileTab(name, node);
+  }
+  else if(node.type === 'dir'){
+    node.seen = true;
+    pathStack.push({key:name, sel});
+    currentNode = node;
+    sel = 0;
+
+    if(node.loader === 'medium' && node.children === null){
+      node.children = { 'loading…': { type:'file', desc:'fetching from medium', render:()=>'<p>fetching latest posts…</p>' } };
+      renderExplorer();
+      const posts = await fetchMediumPosts();
+      if(posts && posts.length){
+        const kids = {};
+        posts.forEach(p=>{ kids[slugify(p.title)] = { type:'link', tag:'post', desc: p.dateStr, url: p.link }; });
+        node.children = kids;
+      } else {
+        node.children = {
+          'read_on_medium.lnk': { type:'link', tag:'repo', desc:'feed unavailable right now — opens the medium profile directly',
+            url:'https://medium.com/@abdelrhmanmohamed.sec' }
+        };
+      }
+      if(pathStack.length && pathStack[pathStack.length-1].key === 'blog') renderExplorer();
+    } else {
+      renderExplorer();
+    }
+    return;
+  }
+  else if(node.type === 'link'){
+    node.seen = true;
+    window.open(node.url, '_blank', 'noopener');
+    renderExplorer();
+  }
+}
+
+function goBack(){
+  if(activeTab !== '~'){
+    closeTab(activeTab);
+    return;
+  }
+  if(!pathStack.length) return;
+  const popped = pathStack.pop();
+  currentNode = pathStack.length ? pathStack.reduce((n,p)=>n.children[p.key], fs) : fs;
+  sel = popped.sel || 0;
+  renderExplorer();
+}
+
+function slugify(t){
+  return t.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40) + '.md';
+}
+
+/* ---- medium fetch with fallback chain ---- */
+async function fetchMediumPosts(){
+  const feedUrl = 'https://medium.com/feed/@abdelrhmanmohamed.sec';
+  try{
+    const r = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}`);
+    const data = await r.json();
+    if(data.status === 'ok' && data.items && data.items.length){
+      return data.items.slice(0,6).map(it=>({
+        title: it.title, link: it.link,
+        dateStr: new Date(it.pubDate).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})
+      }));
+    }
+    throw new Error('rss2json empty');
+  }catch(e){
+    try{
+      const r2 = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(feedUrl)}`);
+      const text = await r2.text();
+      const xml = new DOMParser().parseFromString(text, 'text/xml');
+      const items = Array.from(xml.querySelectorAll('item')).slice(0,6).map(it=>({
+        title: it.querySelector('title')?.textContent || 'untitled',
+        link: it.querySelector('link')?.textContent || 'https://medium.com/@abdelrhmanmohamed.sec',
+        dateStr: (()=>{ const d = it.querySelector('pubDate')?.textContent; return d ? new Date(d).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}) : ''; })()
+      }));
+      return items.length ? items : null;
+    }catch(e2){
+      return null;
+    }
+  }
+}
+
+/* ===================== keyboard / touch controls ===================== */
+
+window.addEventListener('keydown', (e)=>{
+  if(['ArrowUp','ArrowDown','Enter','Backspace'].includes(e.key)) e.preventDefault();
+  if(e.key === 'ArrowUp') moveSel(-1);
+  else if(e.key === 'ArrowDown') moveSel(1);
+  else if(e.key === 'Enter') { if(activeTab === '~') openSelected(); }
+  else if(e.key === 'Backspace') goBack();
+});
+
+document.querySelectorAll('.ctl-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const act = btn.dataset.act;
+    if(act==='up') moveSel(-1);
+    else if(act==='down') moveSel(1);
+    else if(act==='enter'){ if(activeTab === '~') openSelected(); }
+    else if(act==='back') goBack();
+    else if(act==='clear') clearAll();
+  });
+});
+
+renderAll();
+
+/* ===================== ambient ghost signature ===================== */
+
+function spawnGhost(el, className, text){
+  el.className = className;
+  el.textContent = text;
+  el.style.top = (8 + Math.random()*74) + '%';
+  el.style.left = (6 + Math.random()*66) + '%';
+  ambient.appendChild(el);
+  requestAnimationFrame(()=> requestAnimationFrame(()=> el.classList.add('show')));
+}
+
+function cycleSignature(){
+  if(reduceMotion) return;
+  const el = document.createElement('div');
+  spawnGhost(el, 'sig-ghost', 'quellostanco was here :(');
+  setTimeout(()=>{ el.classList.remove('show'); setTimeout(()=> el.remove(), 2600); }, 4000 + Math.random()*2000);
+  setTimeout(cycleSignature, 22000 + Math.random()*18000);
+}
+
+document.getElementById('year').textContent = new Date().getFullYear();
+
+if(!reduceMotion){
+  setTimeout(cycleSignature, 9000);
+}
+</script>
+
+</body>
+</html>
